@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Joker Games</title>
+<style>
+*{box-sizing:border-box;font-family:Segoe UI,Tahoma}
+body{
+ margin:0;
+ background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+ color:#fff;
+ display:flex;
+ justify-content:center;
+ align-items:flex-start;
+ min-height:100vh;
+ padding-top:40px;
+}
+.card{
+ background:rgba(255,255,255,.08);
+ backdrop-filter:blur(12px);
+ border-radius:18px;
+ padding:22px;
+ width:92%;
+ max-width:430px;
+ box-shadow:0 15px 35px rgba(0,0,0,.4);
+ margin-bottom:20px;
+}
+h2{text-align:center;margin-top:0;}
+label{font-size:13px;color:#ddd;margin-top:10px;display:block;}
+input,select,textarea{width:100%;padding:12px;border:0;border-radius:10px;margin-top:5px;}
+button{width:100%;margin-top:18px;padding:14px;border:0;border-radius:12px;background:linear-gradient(135deg,#00c6ff,#0072ff);color:#fff;font-size:15px;cursor:pointer;}
+#openCommentsBtn{margin-top:20px;} 
+.top-btn{background:#444;}
+.hidden{display:none;}
+.checkbox{margin-top:10px;display:flex;align-items:center;gap:8px;font-size:13px;}
+.comment-card{background:rgba(255,255,255,.12);padding:12px;border-radius:12px;margin-bottom:10px;}
+.comment-bar{position:fixed;bottom:0;left:0;width:100%;background:#111;padding:10px;display:flex;gap:10px;}
+.comment-bar textarea{flex:1;resize:none;height:45px;}
+.comment-bar button{width:120px;margin-top:0;}
+</style>
+</head>
+<body>
+
+<!-- ليبل المصمم -->
+<div style="position:fixed;top:10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.4);padding:8px 16px;border-radius:12px;font-size:13px;z-index:999;">
+المصمم: <b>يوسف الهواري</b> | 📞 01128915630
+</div>
+
+<!-- صفحة الشحن -->
+<div class="card" id="chargePage">
+<h2>🎮 Joker Games</h2>
+
+<label>نوع الشحن</label>
+<select id="chargeType">
+<option value="">اختر</option>
+<option value="ID">ID</option>
+<option value="ACCOUNT">Account</option>
+</select>
+
+<div id="idBox" class="hidden">
+<label>ID</label>
+<input id="playerId">
+</div>
+
+<div id="accountBox" class="hidden">
+<label>ID</label>
+<input id="playerId2">
+<label>الحساب</label>
+<input id="accountName">
+<label>كلمة السر</label>
+<input id="accountPass" type="password">
+</div>
+
+<label>اسم اللعبة</label>
+<input id="gameName">
+
+<label>طريقة الدفع</label>
+<select id="payMethod">
+<option value="">اختر</option>
+<option>Vodafone Cash</option>
+<option>Etisalat Cash</option>
+<option>Orange Cash</option>
+</select>
+
+<div class="checkbox">
+<input type="checkbox" id="confirmImage">
+<label for="confirmImage">أؤكد أن صورة الدفع موجودة على الموقع</label>
+</div>
+
+<button id="sendOrder">إرسال طلب الشحن</button>
+<button class="top-btn" id="openCommentsBtn">التعليقات</button>
+</div>
+
+<!-- صفحة التعليقات -->
+<div class="card hidden" id="commentsPage">
+<h2>💬 آراء العملاء</h2>
+<div id="commentsList"></div>
+<button class="top-btn" id="backToCharge">رجوع لشاشة الشحن</button>
+</div>
+
+<!-- شريط التعليقات -->
+<div class="comment-bar hidden" id="commentBar">
+<textarea id="commentText" placeholder="اكتب رأيك عن التجربة..."></textarea>
+<button id="sendCommentBtn">إرسال</button>
+</div>
+
+<!-- Firebase v8 -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+
+<script>
+// إعداد Firebase
+var firebaseConfig = {
+ apiKey: "AIzaSyDOsVWMGzRzRg9H-nwtw9YYtlOfStpOXdU",
+ authDomain: "abdo-ec550.firebaseapp.com",
+ projectId: "abdo-ec550"
+};
+firebase.initializeApp(firebaseConfig);
+var db = firebase.firestore();
+
+/* عناصر الشحن */
+var chargeType = document.getElementById("chargeType");
+var idBox = document.getElementById("idBox");
+var accountBox = document.getElementById("accountBox");
+var sendOrderBtn = document.getElementById("sendOrder");
+
+chargeType.onchange = function(){
+ idBox.classList.add("hidden");
+ accountBox.classList.add("hidden");
+ if(this.value==="ID") idBox.classList.remove("hidden");
+ if(this.value==="ACCOUNT") accountBox.classList.remove("hidden");
+};
+
+/* إرسال طلب الشحن */
+sendOrderBtn.onclick = function(){
+ if(!chargeType.value || !gameName.value || !payMethod.value || !confirmImage.checked){
+   alert("من فضلك املأ كل البيانات");
+   return;
+ }
+ var data = {
+   type:chargeType.value,
+   game:gameName.value,
+   pay:payMethod.value,
+   time:new Date().toLocaleString()
+ };
+ if(chargeType.value==="ID"){
+   if(!playerId.value){ alert("اكتب ID"); return; }
+   data.id = playerId.value;
+ }else{
+   if(!playerId2.value || !accountName.value || !accountPass.value){ alert("اكمل بيانات الحساب"); return; }
+   data.id = playerId2.value;
+   data.account = accountName.value;
+   data.password = accountPass.value;
+ }
+ db.collection("orders").add(data)
+   .then(()=> alert("تم حفظ الطلب في السيرفر"))
+   .catch(e=> alert("حدث خطأ في حفظ الطلب: "+e));
+
+ var msg = `طلب شحن جديد 🔥
+الموقع: Joker Games
+النوع: ${data.type}
+ID: ${data.id}
+اللعبة: ${data.game}
+الدفع: ${data.pay}
+
+⚠️ تحذير: سيتم العميل بارسال صورة التحويل يدويأ`;
+ window.open("https://wa.me/201067494740?text="+encodeURIComponent(msg),"_blank");
+};
+
+/* فتح شاشة التعليقات */
+document.getElementById("openCommentsBtn").onclick = function(){
+ document.getElementById("chargePage").classList.add("hidden");
+ document.getElementById("commentsPage").classList.remove("hidden");
+ document.getElementById("commentBar").classList.remove("hidden");
+ loadComments();
+};
+
+/* زر الرجوع للشحن */
+document.getElementById("backToCharge").onclick = function(){
+ document.getElementById("commentsPage").classList.add("hidden");
+ document.getElementById("commentBar").classList.add("hidden");
+ document.getElementById("chargePage").classList.remove("hidden");
+};
+
+/* إرسال تعليق */
+document.getElementById("sendCommentBtn").onclick = function(){
+ var text = document.getElementById("commentText").value.trim();
+ if(!text) return;
+ db.collection("comments").add({text:text, time:new Date().toLocaleString()})
+   .then(()=> document.getElementById("commentText").value="")
+   .catch(e=> alert("حدث خطأ في حفظ التعليق: "+e));
+};
+
+/* تحميل التعليقات مباشرة */
+function loadComments(){
+ db.collection("comments").orderBy("time","desc")
+ .onSnapshot(snap=>{
+   var list = document.getElementById("commentsList");
+   list.innerHTML="";
+   snap.forEach(doc=>{
+     var d = doc.data();
+     list.innerHTML += `<div class="comment-card">${d.text}<br><small>${d.time}</small></div>`;
+   });
+ });
+}
+</script>
+</body>
+</html>
